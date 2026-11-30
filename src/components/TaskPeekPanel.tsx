@@ -77,7 +77,11 @@ export default function TaskPeekPanel({ task, wbsNodes, users, anchorRect, onUpd
   const node = wbsNodes.find((n) => n.id === task.wbs_node_id);
 
   const left = anchorRect
-    ? (window.innerWidth - anchorRect.right >= POPOVER_W + GAP ? anchorRect.right + GAP : anchorRect.left - POPOVER_W - GAP)
+    ? Math.max(GAP, Math.min(
+        window.innerWidth - anchorRect.right >= POPOVER_W + GAP ? anchorRect.right + GAP : anchorRect.left - POPOVER_W - GAP,
+        // a bar spanning the whole week leaves no room on either side: keep it on screen, over the bar
+        window.innerWidth - POPOVER_W - GAP,
+      ))
     : undefined;
 
   // save text fields on blur only when changed

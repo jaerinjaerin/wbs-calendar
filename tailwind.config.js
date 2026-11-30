@@ -86,5 +86,8 @@ module.exports = {
       },
     },
   },
+  // Toast UI's React wrapper is <div class="container">; Tailwind's container caps it at 768/1024px,
+  // which left empty space beside the grid once the sidebar collapsed. Not used anywhere else.
+  corePlugins: { container: false },
   plugins: [],
 }
