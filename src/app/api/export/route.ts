@@ -8,12 +8,13 @@ export const dynamic = 'force-dynamic';
 // Read-only snapshot for worklog: projects, wbs_nodes, tasks (assignee as a name).
 // Never selects admin_password_hash / pin_hash / user ids.
 export async function GET(req: Request) {
-  if (!tokenOk(req.headers.get('authorization'), process.env.EXPORT_TOKEN)) {
-    return new Response('Unauthorized', { status: 401 });
-  }
   const ip = clientIp(headers().get('x-forwarded-for'));
   if (!(await isAllowed((args) => db.rpc('hit_rate_limit', args), 'auth', ip))) {
     return new Response('Too many requests', { status: 429 });
+  }
+
+  if (!tokenOk(req.headers.get('authorization'), process.env.EXPORT_TOKEN)) {
+    return new Response('Unauthorized', { status: 401 });
   }
 
   const [projects, nodes, users] = await Promise.all([
