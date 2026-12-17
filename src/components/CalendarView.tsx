@@ -136,6 +136,37 @@ const CalendarView = forwardRef<CalendarViewHandle, CalendarViewProps>(
       updateDateLabel();
     }
 
+    // layout and Toast UI's mouse drag follow screen width; touch gestures follow the device, so an iPad gets both
+    const mobile = useIsMobile();
+    const touch = useHasTouch();
+
+    // Horizontal swipe on the grid changes month. A lifted long-press drag calls preventDefault
+    // on its touchend before it bubbles here, so dragging a task never flips the month.
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!touch || !el) return;
+      let start: { x: number; y: number } | null = null;
+      const onStart = (e: TouchEvent) => {
+        start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      };
+      const onEnd = (e: TouchEvent) => {
+        const s = start;
+        start = null;
+        if (!s || e.defaultPrevented || e.touches.length) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - s.x;
+        const dy = t.clientY - s.y;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        navigate(dx < 0 ? 'next' : 'prev');
+      };
+      el.addEventListener('touchstart', onStart, { passive: true });
+      el.addEventListener('touchend', onEnd);
+      return () => {
+        el.removeEventListener('touchstart', onStart);
+        el.removeEventListener('touchend', onEnd);
+      };
+    }, [touch]);
+
     const calendars = [
       ...toCalendarInfos(wbsNodes),
       { id: '_holiday', name: '공휴일', backgroundColor: '#fef2f2', borderColor: '#ef4444' },
@@ -165,9 +196,6 @@ const CalendarView = forwardRef<CalendarViewHandle, CalendarViewProps>(
     // 31 day-name header; per row: 3 padding + 27 date bar + 26 per event + 4 slack
     const neededHeight = 31 + weeks.length * (34 + depth * 26);
 
-    // layout and Toast UI's mouse drag follow screen width; touch gestures follow the device, so an iPad gets both
-    const mobile = useIsMobile();
-    const touch = useHasTouch();
     const overlay = useLongPressDrag({
       enabled: touch,
       containerRef,
